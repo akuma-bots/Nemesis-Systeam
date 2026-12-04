@@ -41,6 +41,9 @@ USANDO_UPSTASH = bool(
     UPSTASH_URL and UPSTASH_TOKEN
 )
 UPSTASH_CONFIG_INCOMPLETA = bool(UPSTASH_URL) != bool(UPSTASH_TOKEN)
+# Suspende chamadas após esgotamento explícito da cota mensal.
+# A proteção dura até o processo reiniciar, evitando repetição contínua de erros.
+UPSTASH_QUOTA_EXAURIDA = False
 
 # Namespace exclusivo do bot; os dados não compartilham chaves operacionais com outros sistemas.
 PREFIXO_CHAVES = "nemesis_bot:"
@@ -90,9 +93,14 @@ class ErroStorage(Exception):
 # =========================================================
 
 async def _comando_redis(*args):
-    """
-    Executa um comando Redis através da API REST do Upstash.
-    """
+    """Executa um comando Redis pela API REST do Upstash com proteção de cota."""
+    global UPSTASH_QUOTA_EXAURIDA
+    if UPSTASH_QUOTA_EXAURIDA:
+        raise ErroStorage(
+            "A cota de requisições do Upstash foi esgotada. "
+            "Novas chamadas estão suspensas nesta sessão para evitar repetição de falhas. "
+            "Verifique a cota no painel Upstash e reinicie o bot após a renovação."
+        )
 
     if not UPSTASH_URL or not UPSTASH_TOKEN:
         raise ErroStorage(
@@ -121,6 +129,15 @@ async def _comando_redis(*args):
                     f"{texto}"
                 ) from erro
 
+            erro_remoto = str(dados.get("error", "") if isinstance(dados, dict) else dados).lower()
+            if "max requests limit exceeded" in erro_remoto:
+                UPSTASH_QUOTA_EXAURIDA = True
+                raise ErroStorage(
+                    "A cota de requisições do Upstash foi esgotada. "
+                    "O bot suspendeu novas chamadas ao banco nesta sessão para evitar "
+                    "repetição de falhas. Verifique a cota no painel Upstash."
+                )
+
             if resposta.status != 200:
                 raise ErroStorage(
                     f"Erro do Upstash ({resposta.status}): {dados}"
@@ -130,6 +147,14 @@ async def _comando_redis(*args):
                 raise ErroStorage("O Upstash retornou uma estrutura inválida.")
 
             if dados.get("error"):
+                erro_remoto = str(dados["error"]).lower()
+                if "max requests limit exceeded" in erro_remoto:
+                    UPSTASH_QUOTA_EXAURIDA = True
+                    raise ErroStorage(
+                        "A cota de requisições do Upstash foi esgotada. "
+                        "O bot suspendeu novas chamadas ao banco nesta sessão para evitar "
+                        "repetição de falhas. Verifique a cota no painel Upstash."
+                    )
                 raise ErroStorage(f"Erro retornado pelo Redis: {dados['error']}")
 
             return dados.get("result")
