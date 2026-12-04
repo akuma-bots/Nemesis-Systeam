@@ -999,10 +999,24 @@ async def sincronizar_painel_ticket(guild: discord.Guild) -> discord.Message:
         except discord.NotFound:
             mensagem = None
 
+    if mensagem is not None and mensagem.author.id != guild.me.id:
+        mensagem = None
+
+    # Recupera painéis antigos se o ID de configuração foi apagado e remove duplicatas.
+    encontrados = []
+    async for candidata in canal.history(limit=200, oldest_first=True):
+        if candidata.author.id == guild.me.id and _mensagem_tem_cartao_ticket(candidata):
+            encontrados.append(candidata)
+    if mensagem is None:
+        mensagem = next(
+            (item for item in encontrados if mensagem_id and str(item.id) == str(mensagem_id)),
+            encontrados[0] if encontrados else None,
+        )
+    elif all(item.id != mensagem.id for item in encontrados):
+        encontrados.append(mensagem)
+
     if mensagem is not None:
-        if not _mensagem_tem_cartao_ticket(mensagem):
-            await mensagem.edit(content=None, embeds=[], attachments=[])
-        await mensagem.edit(view=view)
+        await mensagem.edit(content=None, embeds=[], attachments=[], view=view)
     else:
         mensagem = await canal.send(view=view)
         try:
