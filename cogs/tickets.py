@@ -1005,7 +1005,8 @@ async def sincronizar_painel_ticket(guild: discord.Guild) -> discord.Message:
     # Recupera painéis antigos se o ID de configuração foi apagado e remove duplicatas.
     encontrados = []
     async for candidata in canal.history(limit=200, oldest_first=True):
-        if candidata.author.id == guild.me.id and _mensagem_tem_cartao_ticket(candidata):
+        # O painel permanente é fixado; cartões de tickets individuais nunca entram na deduplicação.
+        if candidata.pinned and candidata.author.id == guild.me.id and _mensagem_tem_cartao_ticket(candidata):
             encontrados.append(candidata)
     if mensagem is None:
         mensagem = next(
@@ -1029,6 +1030,13 @@ async def sincronizar_painel_ticket(guild: discord.Guild) -> discord.Message:
         ticket_painel_canal_id=canal.id,
         ticket_painel_mensagem_id=mensagem.id,
     )
+    for duplicada in encontrados:
+        if duplicada.id == mensagem.id:
+            continue
+        try:
+            await duplicada.delete()
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            log.warning("Não foi possível remover painel de atendimento duplicado (%s).", duplicada.id)
     return mensagem
 
 
