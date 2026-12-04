@@ -1,11 +1,11 @@
 {
-  "release_id": "20261124-070613",
+  "release_id": "20261204-154620",
   "habilitada": true,
-  "tipo": "Melhorias dos sistemas",
-  "titulo": "Remove final legacy labels from embeds and progression.",
-  "mensagem": "A Chaos Org recebeu uma atualização. Confira exatamente o que mudou nesta versão:\n\n• Remove final legacy labels from embeds and progression.\n\n**Áreas envolvidas:** sistemas e comandos.\n\nAs alterações foram integradas ao repositório principal. A disponibilidade das funções depende da conclusão do deploy do bot.",
-  "data_atualizacao": "24/11/2026",
-  "hora_atualizacao": "07:06",
+  "tipo": "Correções",
+  "titulo": "Corrige duplicação das centrais e painéis da Chaos Org (#66).",
+  "mensagem": "A Chaos Org recebeu uma atualização. Confira exatamente o que mudou nesta versão:\n\n• Corrige duplicação das centrais e painéis da Chaos Org (#66).\n\n**Áreas envolvidas:** sistemas e comandos.\n\nAs alterações foram integradas ao repositório principal. A disponibilidade das funções depende da conclusão do deploy do bot.",
+  "data_atualizacao": "04/12/2026",
+  "hora_atualizacao": "15:46",
   "fuso_horario": "Horário de Brasília (BRT)",
-  "gerado_em": "2026-11-24T07:06:13.914654-03:00"
+  "gerado_em": "2026-12-04T15:46:20.598264-03:00"
 }
