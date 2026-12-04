@@ -139,7 +139,7 @@ class StatusSistema(commands.Cog):
             await interaction.followup.send(
                 embed=criar_embed(
                     "✕ CONFIGURAÇÃO DO UPSTASH INCOMPLETA",
-                    "As variáveis de conexão do Upstash estão configuradas parcialmente. O bot não fará fallback silencioso para armazenamento local. Revise a URL e o token nas variáveis do Render, sem compartilhar seus valores.",
+                    "As variáveis de conexão do Upstash estão configuradas parcialmente. O bot não fará fallback silencioso para armazenamento local. Revise a URL e o token nas variáveis da FadeHost, sem compartilhar seus valores.",
                     cor=COR_ERRO, rodape="Chaos Org • Diagnóstico", timestamp=True,
                 ),
                 ephemeral=True,
