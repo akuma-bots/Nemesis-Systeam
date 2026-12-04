@@ -651,20 +651,46 @@ class Roblox(commands.Cog):
                 estado = {}
             registro = estado.get(str(canal.guild.id), {})
             mensagem = None
-            if isinstance(registro, dict) and registro.get("message_id"):
+            mensagem_id = registro.get("message_id") if isinstance(registro, dict) else None
+            if mensagem_id:
                 try:
-                    mensagem = await canal.fetch_message(int(registro["message_id"]))
-                except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                    mensagem = await canal.fetch_message(int(mensagem_id))
+                    if mensagem.author.id != self.bot.user.id:
+                        mensagem = None
+                except (discord.NotFound, discord.Forbidden, discord.HTTPException, ValueError, TypeError):
                     mensagem = None
+
+            # Recupera painéis anteriores mesmo se o ID salvo foi perdido e elimina cópias.
+            encontrados = []
+            async for candidata in canal.history(limit=200, oldest_first=True):
+                if candidata.author.id == self.bot.user.id and _componentes_contem_marcador(
+                    candidata.components, MARCADOR_CENTRAL_ROBLOX
+                ):
+                    encontrados.append(candidata)
+            if mensagem is None:
+                mensagem = next(
+                    (item for item in encontrados if str(item.id) == str(mensagem_id)),
+                    encontrados[0] if encontrados else None,
+                )
+            elif all(item.id != mensagem.id for item in encontrados):
+                encontrados.append(mensagem)
+
             view = CentralRobloxLayoutView(self, embed)
             if mensagem:
-                if not _componentes_contem_marcador(mensagem.components, MARCADOR_CENTRAL_ROBLOX):
-                    await mensagem.edit(content=None, embeds=[], attachments=[])
-                    await mensagem.edit(view=view, allowed_mentions=discord.AllowedMentions.none())
+                await mensagem.edit(content=None, embeds=[], attachments=[], view=view,
+                                    allowed_mentions=discord.AllowedMentions.none())
             else:
                 mensagem = await canal.send(view=view, allowed_mentions=discord.AllowedMentions.none())
+
             estado[str(canal.guild.id)] = {"channel_id": canal.id, "message_id": mensagem.id}
             await salvar(ARQUIVO_PAINEL_ROBLOX, estado)
+            for duplicada in encontrados:
+                if duplicada.id == mensagem.id:
+                    continue
+                try:
+                    await duplicada.delete()
+                except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                    _LOG.warning("Não foi possível remover central Roblox duplicada (%s).", duplicada.id)
             self.bot.add_view(CentralRobloxLayoutView(self, embed))
             _LOG.info("Central Roblox atualizada no canal %s (mensagem %s).", canal.id, mensagem.id)
         except Exception:
