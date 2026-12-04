@@ -464,28 +464,54 @@ class ProgressaoGangue(commands.Cog):
         embed.add_field(name="03  /  ESCALA DE PATENTES", value=hierarquia[:1024], inline=False)
         embed.set_footer(text="Chaos Org • PROGRESSÃO OFICIAL • XP separado do competitivo • Ações manuais auditadas")
         msg_id = config.get("painel_mensagem_id")
+        msg = None
         if msg_id:
             try:
                 msg = await canal.fetch_message(int(msg_id))
-                await msg.edit(embed=embed)
-                self._prontos.add(guild.id)
-                return
-            except discord.NotFound:
-                pass
-            except (discord.Forbidden, discord.HTTPException):
-                log.exception("Não foi possível atualizar o painel de progressão.")
-                return
+                if msg.author.id != self.bot.user.id:
+                    msg = None
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException, ValueError, TypeError):
+                msg = None
+
+        # Recupera a publicação canônica mesmo quando o ID salvo foi perdido.
+        encontrados = []
+        async for candidata in canal.history(limit=200, oldest_first=True):
+            if candidata.author.id != self.bot.user.id and not candidata.pinned:
+                continue
+            if candidata.author.id == self.bot.user.id and any(
+                (item.footer.text or "") == "Chaos Org • PROGRESSÃO OFICIAL • XP separado do competitivo • Ações manuais auditadas"
+                for item in candidata.embeds if item.footer
+            ):
+                encontrados.append(candidata)
+        if msg is None:
+            msg = next(
+                (item for item in encontrados if msg_id and str(item.id) == str(msg_id)),
+                encontrados[0] if encontrados else None,
+            )
+        elif all(item.id != msg.id for item in encontrados):
+            encontrados.append(msg)
+
         try:
-            msg = await canal.send(embed=embed)
+            if msg is None:
+                msg = await canal.send(embed=embed)
+                try:
+                    await msg.pin(reason="Painel oficial permanente da progressão da Chaos Org")
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
+            else:
+                await msg.edit(content=None, embeds=[embed], attachments=[])
             config["painel_mensagem_id"] = msg.id
             await self._salvar_dados(dados)
-            try:
-                await msg.pin(reason="Painel oficial permanente da progressão da Chaos Org")
-            except (discord.Forbidden, discord.HTTPException):
-                pass
+            for duplicada in encontrados:
+                if duplicada.id == msg.id:
+                    continue
+                try:
+                    await duplicada.delete()
+                except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                    log.warning("Não foi possível remover painel de progressão duplicado (%s).", duplicada.id)
             self._prontos.add(guild.id)
         except (discord.Forbidden, discord.HTTPException):
-            log.exception("Não foi possível publicar o painel de progressão.")
+            log.exception("Não foi possível publicar/atualizar o painel de progressão.")
 
     @commands.Cog.listener()
     async def on_ready(self):

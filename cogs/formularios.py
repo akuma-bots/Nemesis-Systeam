@@ -2100,22 +2100,44 @@ class Formularios(commands.Cog):
         if registro.get("canal_id") == canal_id and registro.get("mensagem_id"):
             try:
                 mensagem_existente = await canal.fetch_message(int(registro["mensagem_id"]))
-            except discord.NotFound:
+                if mensagem_existente.author.id != self.bot.user.id:
+                    mensagem_existente = None
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException, ValueError, TypeError):
                 mensagem_existente = None
+
+        # A central pode existir mesmo quando o registro do armazenamento foi perdido.
+        encontradas = []
+        async for candidata in canal.history(limit=200, oldest_first=True):
+            if candidata.author.id == self.bot.user.id and _mensagem_tem_cartao_inscricoes(candidata):
+                encontradas.append(candidata)
+        if mensagem_existente is None:
+            mensagem_existente = next(
+                (item for item in encontradas if registro.get("mensagem_id") and str(item.id) == str(registro["mensagem_id"])),
+                encontradas[0] if encontradas else None,
+            )
+        elif all(item.id != mensagem_existente.id for item in encontradas):
+            encontradas.append(mensagem_existente)
+
         lista = await formularios.listar_formularios(guild.id)
         embed = _embed_central_inscricoes(lista, guild, self.bot)
         view = _view_central_inscricoes(lista, embed)
         if mensagem_existente is not None:
-            if not _mensagem_tem_cartao_inscricoes(mensagem_existente):
-                await mensagem_existente.edit(content=None, embeds=[], attachments=[])
-            mensagem = await mensagem_existente.edit(view=view)
+            mensagem = await mensagem_existente.edit(content=None, embeds=[], attachments=[], view=view)
             acao = "atualizada"
         else:
             mensagem = await canal.send(view=view)
             acao = "publicada"
+
         estado.pop("staff", None)
         estado["central_inscricoes"] = {"canal_id": canal_id, "mensagem_id": mensagem.id, "tipo": "seletor_dinamico"}
         await salvar(ARQUIVO_PAINÉIS_AUTOMÁTICOS, estado)
+        for duplicada in encontradas:
+            if duplicada.id == mensagem.id:
+                continue
+            try:
+                await duplicada.delete()
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                logging.warning("Não foi possível remover central de inscrições duplicada (%s).", duplicada.id)
         if not getattr(self, "_view_inscricoes_registrada", False):
             self.bot.add_view(_view_central_inscricoes(lista, embed))
             self._view_inscricoes_registrada = True
