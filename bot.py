@@ -32,7 +32,7 @@ from utils.storage import USANDO_UPSTASH, verificar_conexao_storage, UPSTASH_CON
 from utils.guild_config import membro_tem_acesso_nemesis
 
 TOKEN = os.getenv("DISCORD_TOKEN")
-NEMESIS_GUILD_ID = os.getenv("NEMESIS_GUILD_ID")
+NEMESIS_GUILD_ID = os.getenv("CHAOS_GUILD_ID") or os.getenv("NEMESIS_GUILD_ID")
 
 
 if not TOKEN:
@@ -45,7 +45,7 @@ if not TOKEN:
 
 if not NEMESIS_GUILD_ID:
     raise RuntimeError(
-        "NEMESIS_GUILD_ID não configurado. "
+        "CHAOS_GUILD_ID não configurado (NEMESIS_GUILD_ID antigo também é aceito). "
         "O bot é exclusivo da Chaos Org."
     )
 
@@ -54,7 +54,7 @@ try:
     NEMESIS_GUILD_ID = int(NEMESIS_GUILD_ID)
 except ValueError as erro:
     raise RuntimeError(
-        "NEMESIS_GUILD_ID precisa ser um ID numérico do servidor da Chaos Org."
+        "CHAOS_GUILD_ID precisa ser um ID numérico do servidor da Chaos Org."
     ) from erro
 
 
@@ -409,7 +409,7 @@ async def on_ready():
         _salvar_cache_comandos(cache)
 
 # ============================================================
-# HEALTH CHECK — RENDER
+# HEALTH CHECK — HOST
 # ============================================================
 
 async def iniciar_servidor_web():
@@ -478,7 +478,7 @@ async def main():
     # O armazenamento do bot é privado; não há heartbeat nem sincronização com site.
     if UPSTASH_CONFIG_INCOMPLETA:
         raise RuntimeError(
-            "Configuração parcial do Upstash: defina URL e token juntos no Render. "
+            "Configuração parcial do Upstash: defina URL e token juntos nas variáveis da hospedagem. "
             "O bot não iniciará com armazenamento inconsistente."
         )
     if USANDO_UPSTASH:

@@ -223,3 +223,51 @@ class TestStorageSessaoHTTP(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(criada.closed)
         self.assertIsNone(storage._redis_session)
+
+
+class TestProtecaoCotaUpstash(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        storage._redis_session = None
+        storage._redis_session_loop = None
+        storage.UPSTASH_QUOTA_EXAURIDA = False
+
+    async def asyncTearDown(self):
+        await storage.fechar_sessao_storage()
+        storage.UPSTASH_QUOTA_EXAURIDA = False
+
+    async def test_cota_esgotada_interrompe_requisicoes_subsequentes(self):
+        class Resposta:
+            status = 400
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_):
+                return False
+
+            async def json(self):
+                return {"error": "ERR max requests limit exceeded. Limit: 500000, Usage: 500000"}
+
+        class Sessao:
+            def __init__(self, **_):
+                self.closed = False
+                self.post_count = 0
+
+            def post(self, *_args, **_kwargs):
+                self.post_count += 1
+                return Resposta()
+
+            async def close(self):
+                self.closed = True
+
+        criada = Sessao()
+        with patch.multiple(storage, UPSTASH_URL="https://redis.example", UPSTASH_TOKEN="token"), patch.object(
+            storage.aiohttp, "ClientSession", return_value=criada
+        ):
+            with self.assertRaisesRegex(storage.ErroStorage, "cota de requisições"):
+                await storage._comando_redis("PING")
+            with self.assertRaisesRegex(storage.ErroStorage, "suspensas nesta sessão"):
+                await storage._comando_redis("PING")
+
+        self.assertEqual(criada.post_count, 1)
+        self.assertTrue(storage.UPSTASH_QUOTA_EXAURIDA)

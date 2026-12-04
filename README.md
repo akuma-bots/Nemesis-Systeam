@@ -2,7 +2,7 @@
 
 Bot oficial da Chaos Org, desenvolvido em Python com `discord.py`. O projeto reúne operações da gangue, atendimento, moderação, missões, revisão de provas, confrontos PvP e progressão, sorteios com armazenamento próprio, sem integração com o dashboard.
 
-O bot é exclusivo do servidor configurado por `NEMESIS_GUILD_ID`. Não é um modelo multi-servidor.
+O bot é exclusivo do servidor configurado por `CHAOS_GUILD_ID` (a variável antiga `NEMESIS_GUILD_ID` continua aceita por compatibilidade). Não é um modelo multi-servidor.
 
 ## Sistemas principais
 
@@ -11,18 +11,17 @@ O bot é exclusivo do servidor configurado por `NEMESIS_GUILD_ID`. Não é um mo
 - **Missões:** catálogo unificado de missões, contribuições e operações especiais; seleção de atividade por menu, envio de evidências, revisão manual e recompensas em XP com proteção contra duplicidade.
 - **Validação de provas:** painel administrativo privado com filtros por status e categoria, paginação, indicadores gerais e histórico de decisões.
 - **PvP:** desafios entre membros, apostas de XP, envio de resultados e revisão.
-- **Progressão da gangue:** XP de participação, ranks, cargos configuráveis e recompensas.
+- **Progressão da organização:** XP de participação, ranks, cargos configuráveis e recompensas.
 - **Perfil e competitivo:** XP, patentes, vitórias, derrotas, KDR, temporadas e rankings; o perfil também exibe a conta Roblox verificada.
 - **Histórico individual:** painel integrado ao tópico **👥・Arquivo de Membros** do Registro Global. A liderança abre a consulta pelo botão, pesquisa/seleciona um integrante pelo nome no seletor do Discord e navega por identidade, progressão, missões, provas, combate, convites, punições e linha do tempo. Mensagens enviadas, editadas e excluídas ficam em uma consulta privada de atividade; conquistas e cargos não são exibidos no dossiê. A auditoria de cargos permanece no tópico administrativo.
 - **Painel Administrativo Central:** navegação privada por botões no tópico **Administração** do Registro Global, com visão operacional e atalhos para membros/hierarquia, operações, segurança, infraestrutura e auditoria. A central respeita `membro_tem_lideranca()`, não cria comandos slash e edita a mensagem existente para evitar publicações duplicadas. Detalhes em [docs/PAINEL_ADMINISTRATIVO.md](docs/PAINEL_ADMINISTRATIVO.md).
 - **Conquistas e medalhas:** catálogo automático com critérios verificáveis de progressão, participação, missões e combate; desbloqueios permanentes, recompensas de XP idempotentes, anúncio no canal de conquistas e consulta pelos comandos /conquistas e /perfil.
 - **Roblox:** vínculo por código de verificação, consulta de perfil, identificação de membros pelo nome Roblox e sincronização opcional de cargos por rank.
 - **Integração de novos membros:** mensagem pública e DM de boas-vindas preservam a TAG oficial `CØS`, apresentam o cargo automático `Visitantes`, mostram os primeiros passos e oferecem botões para os canais essenciais. A DM também mantém o menu de códigos dos jogos.
-- **Central de códigos:** comando `/codigos` para abrir a lista interativa de Shigaku, Gakuran e Fistborn a qualquer momento, com recompensas, requisitos, período de referência e fontes.
+- **Salvation/Roblox:** vínculo da conta Roblox por código de verificação, consulta de perfil e sincronização opcional de cargos por rank. Os guias do jogo ficam na biblioteca de conhecimento.
 - **Tutoriais:** biblioteca interativa no canal `#Sistemas`, com seletor de guias por sistema, consulta privada e navegação entre assuntos.
 - **Avisos e atualizações:** notas automáticas enviadas por DM aos membros inscritos; comunicados privados respeitam a preferência individual e incluem botão de cancelamento. O recebimento das notas automáticas é controlado por um botão diretamente na mensagem privada.
 - **Sorteios:** embeds, botões de participação, requisitos informativos, prêmios, término automático e seleção de vencedores, com entrega de recompensas configuráveis.
-- **Música por voz:** pesquisa por nome ou link, fila, reprodução atual, pausa, retomada, pular, volume e encerramento; controles limitados ao canal de voz da sessão.
 - **Recordes, eventos e parcerias:** registros e anúncios nos canais configurados.
 
 ## Hierarquia e permissões
@@ -37,8 +36,8 @@ A matriz oficial de cargos, permissões administrativas e ações de promoção/
 
 ## Requisitos
 
-- Python 3.11.9 (alinhado ao runtime configurado no Render e nos workflows de CI).
-- Aplicação de bot criada no [Discord Developer Portal](https://railuxy.github.io).
+- Python 3.11.9 (alinhado ao runtime configurado e aos workflows de CI).
+- Aplicação de bot criada no [Discord Developer Portal](https://discord.com/developers/applications).
 - Redis REST do Upstash para persistência dos dados em produção.
 - Permissões Discord compatíveis com os recursos ativados, incluindo visualizar/enviar mensagens, embeds, gerenciar mensagens e canais, moderar membros e gerenciar cargos quando necessário.
 
@@ -61,12 +60,12 @@ Configure as seguintes variáveis de ambiente. Não coloque credenciais no códi
 | Variável | Obrigatória | Finalidade |
 |---|---|---|
 | `DISCORD_TOKEN` | Sim | Token privado do bot. |
-| `NEMESIS_GUILD_ID` | Sim | ID numérico do servidor oficial da Chaos Org. |
+| `CHAOS_GUILD_ID` | Sim | ID numérico do servidor oficial da Chaos Org. `NEMESIS_GUILD_ID` antigo também é aceito. |
 | `UPSTASH_REDIS_REST_URL` | Sim em produção | URL REST do banco compartilhado. |
 | `UPSTASH_REDIS_REST_TOKEN` | Sim em produção | Token privado do armazenamento privado do bot. |
 | `PORT` | Não | Porta HTTP de health check; usa 8080 como padrão fora de plataformas que definem a porta. |
 
-Em produção no Render, configure o Upstash para manter os dados persistentes entre reinicializações. Sem ele, o bot pode recorrer ao armazenamento local, que não é confiável em disco efêmero.
+Na FadeHost, configure o Upstash para manter os dados persistentes entre reinicializações. Sem ele, o bot pode recorrer ao armazenamento local, que não é confiável em disco efêmero.
 
 Inicie localmente:
 
@@ -81,7 +80,7 @@ O processo de inicialização carrega os módulos da pasta `cogs`, registra falh
 - `/` — resposta básica de disponibilidade HTTP.
 - `/health` — estado do bot, ID do servidor, backend de armazenamento, cogs carregados e falhas de carregamento.
 
-O estado HTTP não substitui a verificação dos logs do Render nem confirma, por si só, que todos os comandos e integrações estão funcionando.
+O estado HTTP não substitui a verificação dos logs da FadeHost nem confirma, por si só, que todos os comandos e integrações estão funcionando.
 
 ## Validação automática
 
@@ -91,7 +90,7 @@ O workflow em `.github/workflows/quality.yml` executa em pushes e pull requests 
 2. Validade dos arquivos JSON versionados.
 3. Estrutura básica do catálogo padrão de missões, incluindo IDs únicos, tipos válidos, títulos e recompensas não negativas.
 
-O workflow é uma primeira barreira de qualidade; não substitui testes funcionais no Discord, no Render ou no Upstash.
+O workflow é uma primeira barreira de qualidade; não substitui testes funcionais no Discord, na FadeHost ou no Upstash.
 
 ## Armazenamento e segurança
 
